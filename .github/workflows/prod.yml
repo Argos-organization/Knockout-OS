@@ -1,0 +1,60 @@
+name: Production CI
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  production-check:
+    name: Production repository validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          files=(
+            README.md
+            LICENSE
+            NOTICE
+            CHANGELOG.md
+            CONTRIBUTING.md
+            CODE_OF_CONDUCT.md
+            SECURITY.md
+            .gitignore
+            .gitattributes
+            docs/PROJECT_SPEC.md
+            build/README.md
+            .github/CODEOWNERS
+            .github/dependabot.yml
+            .github/workflows/dev.yml
+            .github/workflows/prod.yml
+          )
+
+          for file in "${files[@]}"; do
+            if [[ ! -s "$file" ]]; then
+              echo "::error::Missing or empty required file: $file"
+              exit 1
+            fi
+          done
+
+          echo "Production repository validation passed."
